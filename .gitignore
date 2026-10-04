@@ -54,3 +54,14 @@ _deps
 # IDE settings
 .idea/
 .vscode/
+
+# Python cache & build
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+
+# Temporary and archive files
+*.7z
+*.zip
+Rapfi-engine.7z
