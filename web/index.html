@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Caro Rapfi AI - Luyện Cờ Caro Trí Tuệ Nhân Tạo</title>
+  <meta name="description" content="Chơi và luyện tập cờ Caro đỉnh cao với engine AI Rapfi NNUE nhiều cấp độ khó qua mạng nội bộ LAN.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/qrcode.min.js"></script>
+</head>
+<body class="theme-wood symbol-xo">
+  <div id="app" class="app-container">
+    
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-badge">
+          <span class="logo-icon">⚔️</span>
+          <div class="logo-text">
+            <h1 class="logo-title">CARO <span class="accent-text">RAPFI</span></h1>
+            <span class="logo-sub">NNUE AI Engine</span>
+          </div>
+        </div>
+        <div class="status-indicator" id="engineStatusBadge" title="Engine Rapfi đang kết nối">
+          <span class="pulse-dot"></span>
+          <span class="status-text">Rapfi Sẵn Sàng</span>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <!-- Turn notification badge -->
+        <div class="turn-banner" id="turnBanner">
+          <div class="turn-icon" id="turnIcon">●</div>
+          <div class="turn-info">
+            <span class="turn-label" id="turnLabel">Lượt đi của bạn</span>
+            <span class="turn-sub" id="turnSub">Chọn ô cờ để đi quân</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <!-- Lan QR Button -->
+        <button id="btnOpenQR" class="btn-header" title="Quét mã QR để chơi trên điện thoại">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+            <path d="M7 17h.01M17 17h.01M7 7h.01M17 7h.01"></path>
+          </svg>
+          <span class="btn-header-label">Mạng LAN</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="btnSoundToggle" class="btn-header btn-icon" title="Bật/Tắt âm thanh">
+          <span id="soundIcon">🔊</span>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="btnOpenSettings" class="btn-header btn-icon" title="Cài đặt">
+          <span>⚙️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-layout">
+      
+      <!-- Left Panel: Controls, AI Level, Stats, Eval -->
+      <aside class="panel side-panel left-panel">
+        
+        <!-- Winrate / Evaluation Bar -->
+        <div class="card eval-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-icon">📊</span>
+              <h2 class="card-title">Đánh Giá Thế Cờ</h2>
+            </div>
+            <span class="eval-score-badge" id="evalScoreBadge" title="Điểm Centipawn của AI">+0.0</span>
+          </div>
+          <div class="eval-bar-wrapper">
+            <div class="eval-bar-container">
+              <div class="eval-fill player-fill" id="evalBarPlayer" style="width: 50%;"></div>
+              <div class="eval-fill ai-fill" id="evalBarAi" style="width: 50%;"></div>
+            </div>
+            <div class="eval-labels">
+              <span class="eval-label player-label" id="evalPlayerText">Bạn: 50%</span>
+              <span class="eval-center-mark">Cân bằng</span>
+              <span class="eval-label ai-label" id="evalAiText">AI: 50%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Difficulty Selector -->
+        <div class="card difficulty-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-icon">🧠</span>
+              <h2 class="card-title">Cấp Độ Rapfi AI</h2>
+            </div>
+            <span class="current-level-pill" id="currentLevelPill">Cấp 3</span>
+          </div>
+
+          <div class="level-grid" id="levelGrid">
+            <!-- Populated dynamically via JS -->
+          </div>
+
+          <!-- Custom Slider Drawer (if custom level active) -->
+          <div class="custom-sliders hidden" id="customSliders">
+            <div class="slider-row">
+              <div class="slider-info">
+                <span>Sức mạnh (Strength):</span>
+                <span class="slider-val" id="valStrength">60</span>
+              </div>
+              <input type="range" id="sliderStrength" min="10" max="100" step="5" value="60">
+            </div>
+            <div class="slider-row">
+              <div class="slider-info">
+                <span>Độ sâu (Max Depth):</span>
+                <span class="slider-val" id="valDepth">8</span>
+              </div>
+              <input type="range" id="sliderDepth" min="2" max="22" step="1" value="8">
+            </div>
+            <div class="slider-row">
+              <div class="slider-info">
+                <span>Thời gian (Timeout):</span>
+                <span class="slider-val" id="valTimeout">500 ms</span>
+              </div>
+              <input type="range" id="sliderTimeout" min="100" max="3000" step="50" value="500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Game Controls -->
+        <div class="card actions-card">
+          <div class="btn-group-grid">
+            <button id="btnNewGame" class="btn btn-primary" title="Bắt đầu ván cờ mới">
+              <span class="btn-icon">⚔️</span>
+              <span>Ván Mới</span>
+            </button>
+            <button id="btnUndo" class="btn btn-secondary" title="Đi lại nước trước">
+              <span class="btn-icon">↩️</span>
+              <span>Đi Lại</span>
+            </button>
+            <button id="btnHint" class="btn btn-accent" title="AI Rapfi gợi ý nước đi tối ưu">
+              <span class="btn-icon">💡</span>
+              <span>Gợi Ý</span>
+            </button>
+            <button id="btnSwap" class="btn btn-outline" title="Đổi bên cầm quân">
+              <span class="btn-icon">🔄</span>
+              <span>Đổi Bên</span>
+            </button>
+          </div>
+
+          <div class="card-toggles">
+            <label class="toggle-control" title="Hiển thị số thứ tự 1, 2, 3... trên từng quân cờ">
+              <input type="checkbox" id="toggleMoveNumbers">
+              <span class="toggle-slider"></span>
+              <span class="toggle-text">Hiện số nước đi</span>
+            </label>
+            <label class="toggle-control" title="Chuyển đổi hình thức quân cờ Đen/Trắng hoặc X/O">
+              <input type="checkbox" id="toggleSymbolMode">
+              <span class="toggle-slider"></span>
+              <span class="toggle-text" id="symbolModeLabel">Quân X / O</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Match Stats -->
+        <div class="card stats-card">
+          <div class="stats-row">
+            <div class="stat-box">
+              <span class="stat-num win-text" id="statWins">0</span>
+              <span class="stat-name">Thắng</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-num draw-text" id="statDraws">0</span>
+              <span class="stat-name">Hòa</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-num loss-text" id="statLosses">0</span>
+              <span class="stat-name">Thua</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-num" id="statTotalMoves">0</span>
+              <span class="stat-name">Số nước</span>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- Center Panel: The Game Board Canvas & Area -->
+      <section class="panel board-panel">
+        
+        <!-- Game Mode Bar: Chuyển đổi giữa Luyện Tập và Trợ Thủ Thực Chiến -->
+        <div class="game-mode-bar">
+          <button class="mode-tab active" id="tabModePlay" data-mode="play">
+            <span class="mode-icon">🎮</span>
+            <span class="mode-title">Luyện Tập AI</span>
+          </button>
+          <button class="mode-tab" id="tabModeHelper" data-mode="helper">
+            <span class="mode-icon">🕵️</span>
+            <span class="mode-title">Trợ Thủ Thực Chiến (Mod Copy)</span>
+            <span class="mode-badge-cheat">CHỈ ĐIỂM</span>
+          </button>
+        </div>
+
+        <!-- Helper Mode Control & Guidance Panel (Hiện khi bật Mod Trợ Thủ) -->
+        <div class="helper-panel hidden" id="helperPanel">
+          <div class="helper-header-row">
+            <div class="helper-status-tag" id="helperStatusBadge">
+              <span class="pulse-dot-green" id="helperDot"></span>
+              <span id="helperStatusText">Chờ đối thủ ngoài đời đi...</span>
+            </div>
+            <div class="helper-side-toggle">
+              <span class="side-toggle-label">Tôi ngoài đời là:</span>
+              <div class="side-btn-group" id="helperSideGroup">
+                <button class="side-btn active" id="btnHelperSideX" data-side="1">X (Đi trước)</button>
+                <button class="side-btn" id="btnHelperSideO" data-side="2">O (Đi sau)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recommendation Banner (Hiện to rõ khi AI chỉ điểm nước đi cho bạn) -->
+          <div class="helper-rec-banner" id="helperRecBanner">
+            <div class="rec-banner-left">
+              <div class="rec-title-small">👉 RAPFI KHUYÊN ĐÁNH VÀO:</div>
+              <div class="rec-coord-huge" id="helperRecCoord">--</div>
+            </div>
+            <div class="rec-banner-center">
+              <div class="rec-stat-pill" id="helperRecWinRate">Tỉ lệ thắng: --%</div>
+              <div class="rec-stat-desc" id="helperRecPv">Tính toán: Rapfi NNUE</div>
+            </div>
+            <div class="rec-banner-right">
+              <button class="btn btn-primary btn-apply-move" id="btnHelperConfirmMove">
+                <span>✅ Đã Đánh Ô Này</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Helper Toolbar: Xếp cờ dở dang, lùi nước, ván mới -->
+          <div class="helper-toolbar-row">
+            <button class="btn btn-sm btn-secondary" id="btnToggleSetup">
+              <span id="btnSetupIcon">🛠️</span>
+              <span id="btnSetupLabel">Xếp Thế Cờ Dở Dang</span>
+            </button>
+            <button class="btn btn-sm btn-outline" id="btnHelperUndo">↩️ Lùi Nước</button>
+            <button class="btn btn-sm btn-ghost" id="btnHelperNewMatch">🔄 Làm Ván Mới</button>
+          </div>
+
+          <!-- Setup Palette (hiện khi bấm 'Xếp Thế Cờ Dở Dang') -->
+          <div class="setup-palette hidden" id="setupPalette">
+            <div class="palette-tip">
+              👉 Chạm vào ô bất kỳ trên bàn cờ để đặt quân theo đúng thế cờ thực tế ngoài đời:
+            </div>
+            <div class="palette-tools">
+              <div class="brush-selector" id="brushSelector">
+                <button class="brush-pill active" data-brush="1" id="brushX">✕ Đặt X</button>
+                <button class="brush-pill" data-brush="2" id="brushO">◯ Đặt O</button>
+                <button class="brush-pill" data-brush="0" id="brushClear">🧹 Xóa ô</button>
+              </div>
+              <div class="setup-next-turn">
+                <span>Tiếp theo đến lượt:</span>
+                <select id="setupTurnSelect" class="form-select form-select-sm">
+                  <option value="my_turn" selected>Đến lượt TÔI (AI tìm nước đi)</option>
+                  <option value="opp_turn">Đến lượt ĐỐI THỦ ngoài đời</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnFinishSetup">
+                <span>🚀 Xong & Bắt Đầu Chỉ Điểm</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Board Toolbar info -->
+        <div class="board-top-bar">
+          <div class="board-top-left">
+            <div class="board-info-pill">
+              <span class="info-tag" id="boardRuleTag">Caro Việt Nam</span>
+              <span class="info-tag" id="boardSizeTag">15 × 15</span>
+              <span class="info-tag" id="playerSideTag">Bạn: X (Đi trước)</span>
+            </div>
+          </div>
+          <div class="board-top-controls">
+            <!-- Piece Style Picker -->
+            <div class="board-pill-group piece-style-picker">
+              <button class="pill-btn active" data-piece="xo" title="Quân X (Xanh) & O (Đỏ) - Rõ ràng trên điện thoại">✕/◯ X-O</button>
+              <button class="pill-btn" data-piece="classic" title="Quân Tròn Đen & Trắng tương phản cao">⬤/◯ Đen-Trắng</button>
+              <button class="pill-btn" data-piece="color" title="Quân Tròn Đỏ & Xanh">🔴/🔵 Đỏ-Xanh</button>
+            </div>
+            <!-- Theme Picker -->
+            <div class="board-theme-picker">
+              <button class="theme-btn active" data-theme="theme-wood" title="Bàn cờ vân gỗ">🪵 Gỗ</button>
+              <button class="theme-btn" data-theme="theme-dark" title="Bàn cờ hắc ngọc">🌑 Tối</button>
+              <button class="theme-btn" data-theme="theme-paper" title="Bàn cờ ô ly">📝 Ô Ly</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Board Container with coordinates -->
+        <div class="board-wrapper" id="boardWrapper">
+          <div class="board-surface" id="boardSurface">
+            <!-- SVG / Canvas Layer for Grid and Winning Line -->
+            <svg id="boardSvg" class="board-svg"></svg>
+            
+            <!-- Interactivity Layer for Stones -->
+            <div id="boardGrid" class="board-grid"></div>
+
+            <!-- Last move pulsing halo -->
+            <div id="lastMoveMarker" class="last-move-marker hidden"></div>
+
+            <!-- AI Hint Marker -->
+            <div id="hintMarker" class="hint-marker hidden">
+              <span class="hint-pulse"></span>
+              <span class="hint-text">Gợi ý AI</span>
+            </div>
+
+            <!-- Helper Target Marker (Glow halo for cheat / assistant move) -->
+            <div id="helperMarker" class="helper-marker hidden">
+              <span class="helper-radar"></span>
+              <span class="helper-label" id="helperMarkerLabel">AI: H8</span>
+            </div>
+
+            <!-- Touch preview crosshair for mobile -->
+            <div id="touchPreview" class="touch-preview hidden"></div>
+          </div>
+        </div>
+
+        <!-- Mobile Quick Action Bar (visible on small screens) -->
+        <div class="mobile-action-bar">
+          <button id="mBtnNew" class="m-btn btn-primary">⚔️ Mới</button>
+          <button id="mBtnUndo" class="m-btn btn-secondary">↩️ Lùi</button>
+          <button id="mBtnHint" class="m-btn btn-accent">💡 Gợi Ý</button>
+          <button id="mBtnSwap" class="m-btn btn-outline">🔄 Đổi</button>
+          <button id="mBtnHistory" class="m-btn btn-ghost" title="Xem lịch sử nước đi">📜 Lịch Sử</button>
+        </div>
+
+      </section>
+
+      <!-- Right Panel: Move History and Thinking Log -->
+      <aside class="panel side-panel right-panel" id="rightPanel">
+        <div class="card history-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-icon">📜</span>
+              <h2 class="card-title">Biên Bản Trận Đấu</h2>
+            </div>
+            <span class="badge" id="moveCountBadge">0 nước</span>
+          </div>
+
+          <div class="history-table-container">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th style="width: 25%;">#</th>
+                  <th style="width: 37.5%;" id="thPlayer1">Đen (Bạn)</th>
+                  <th style="width: 37.5%;" id="thPlayer2">Trắng (AI)</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <!-- Move rows dynamically populated -->
+                <tr class="empty-state-row">
+                  <td colspan="3">Ván đấu chưa bắt đầu. Nhấp vào bàn cờ để đi nước đầu tiên!</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- AI Engine Thinking Log -->
+        <div class="card engine-log-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-icon">⚡</span>
+              <h2 class="card-title">Trạng Thái AI</h2>
+            </div>
+            <span class="speed-badge" id="engineSpeedBadge">0 ms</span>
+          </div>
+          <div class="engine-info-body">
+            <div class="engine-meta-row">
+              <span class="meta-label">Độ sâu tìm kiếm:</span>
+              <span class="meta-val" id="metaDepth">-</span>
+            </div>
+            <div class="engine-meta-row">
+              <span class="meta-label">Dòng biến chính (PV):</span>
+              <span class="meta-val pv-text" id="metaPv">-</span>
+            </div>
+            <div class="engine-meta-row">
+              <span class="meta-label">Độ mạnh hiện tại:</span>
+              <span class="meta-val" id="metaStrength">Cấp 3 (55%)</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </main>
+
+    <!-- Modals -->
+
+    <!-- QR Code / LAN Connection Modal -->
+    <div id="modalQR" class="modal-overlay hidden">
+      <div class="modal-box glass-card">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon">📱</span>
+            <h3>Kết Nối Mạng Nội Bộ (LAN / Wi-Fi)</h3>
+          </div>
+          <button class="btn-close-modal" id="btnCloseQR">&times;</button>
+        </div>
+        <div class="modal-body text-center">
+          <p class="modal-desc">
+            Dùng <strong>Điện thoại</strong>, <strong>Máy tính bảng</strong> cùng kết nối Wi-Fi với máy tính này để quét mã và chơi ngay trên giường hoặc sofa!
+          </p>
+          <div class="qr-canvas-wrapper">
+            <div id="qrcodeCanvas"></div>
+          </div>
+          <div class="lan-address-box">
+            <span class="lan-url-text" id="lanUrlText">http://192.168.102.4:8000</span>
+            <button id="btnCopyLanUrl" class="btn btn-sm btn-primary">
+              <span>Sao Chép</span>
+            </button>
+          </div>
+          <div class="other-ips-box" id="otherIpsContainer">
+            <span class="other-ips-title">Các địa chỉ IP nội bộ khả dụng:</span>
+            <div class="other-ips-list" id="otherIpsList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="modalSettings" class="modal-overlay hidden">
+      <div class="modal-box glass-card">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon">⚙️</span>
+            <h3>Cài Đặt Bàn Cờ & Luật Chơi</h3>
+          </div>
+          <button class="btn-close-modal" id="btnCloseSettings">&times;</button>
+        </div>
+        <div class="modal-body">
+          <!-- Board Size -->
+          <div class="setting-group">
+            <label class="setting-label">Kích thước bàn cờ:</label>
+            <div class="radio-pill-group" id="sizeSelector">
+              <label class="radio-pill active">
+                <input type="radio" name="boardSize" value="15" checked>
+                <span>15 × 15 (Chuẩn)</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="boardSize" value="19">
+                <span>19 × 19 (Lớn)</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="boardSize" value="20">
+                <span>20 × 20 (Caro VN)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Game Rule -->
+          <div class="setting-group">
+            <label class="setting-label">Luật thi đấu:</label>
+            <div class="select-wrapper">
+              <select id="selectRule" class="form-select">
+                <option value="0">Gomoku Tự Do (5 quân trở lên là thắng)</option>
+                <option value="1">Gomoku Tiêu Chuẩn (Đúng chính xác 5 quân thắng)</option>
+                <option value="2" selected>Caro Việt Nam (Chặn 2 đầu không tính thắng)</option>
+                <option value="4">Renju (Cấm Đen 3-3, 4-4, overline)</option>
+              </select>
+            </div>
+            <p class="setting-help" id="ruleHelpText">
+              Luật Caro Việt Nam quen thuộc: Bên nào tạo được 5 quân liên tiếp mà KHÔNG bị đối phương chặn cả 2 đầu thì giành chiến thắng.
+            </p>
+          </div>
+
+          <!-- Player Side -->
+          <div class="setting-group">
+            <label class="setting-label">Lựa chọn quân đi:</label>
+            <div class="radio-pill-group" id="sideSelector">
+              <label class="radio-pill active">
+                <input type="radio" name="playerColor" value="1" checked>
+                <span>Đi trước (Quân Đen / X)</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="playerColor" value="2">
+                <span>Đi sau (Quân Trắng / O - AI đi trước)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button id="btnApplySettings" class="btn btn-primary btn-block">Áp Dụng & Ván Mới</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Celebration Confetti Canvas -->
+    <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+
+    <!-- Game Over Modal -->
+    <div id="modalGameOver" class="modal-overlay hidden">
+      <div class="modal-box glass-card gameover-box" id="gameoverBox">
+        <button class="btn-close-modal" id="btnCloseGameOver" title="Đóng để xem bàn cờ">&times;</button>
+        <div class="gameover-content">
+          <div class="gameover-trophy-wrap">
+            <div class="gameover-trophy" id="gameoverIcon">🏆</div>
+            <div class="trophy-glow"></div>
+          </div>
+          <div class="gameover-badge win" id="gameoverBadge">CHIẾN THẮNG</div>
+          <h2 class="gameover-title" id="gameoverTitle">CHÚC MỪNG CHIẾN THẮNG!</h2>
+          <p class="gameover-desc" id="gameoverDesc">Tuyệt vời! Bạn đã vượt qua AI Rapfi với chiến thuật xuất sắc.</p>
+          <div class="gameover-stats">
+            <div class="g-stat">
+              <span class="g-stat-num" id="goMoves">24</span>
+              <span class="g-stat-label">Số nước</span>
+            </div>
+            <div class="g-stat">
+              <span class="g-stat-num" id="goLevel">Cấp 3</span>
+              <span class="g-stat-label">Cấp AI</span>
+            </div>
+            <div class="g-stat">
+              <span class="g-stat-num" id="goRecord">1 - 0</span>
+              <span class="g-stat-label">Tỉ số (T-B)</span>
+            </div>
+          </div>
+          <div class="gameover-buttons">
+            <button id="btnRematch" class="btn btn-primary btn-lg btn-rematch-glowing">
+              <span class="btn-icon">⚔️</span>
+              <span>Chơi Lại Ván Mới</span>
+            </button>
+            <div class="gameover-secondary-btns">
+              <button id="btnReviewBoard" class="btn btn-secondary">
+                <span>👀 Xem Bàn Cờ</span>
+              </button>
+              <button id="btnQuickSettings" class="btn btn-outline">
+                <span>⚙️ Đổi Độ Khó</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
