@@ -374,6 +374,7 @@ class CaroApp {
     this.playerColor = parseInt(localStorage.getItem("caro_player_color") || "1", 10); // 1: Black, 2: White
     this.showMoveNumbers = localStorage.getItem("caro_show_numbers") === "true";
     this.symbolMode = localStorage.getItem("caro_symbol_mode") || "xo"; // 'xo', 'classic', or 'color'
+    this.placementMode = localStorage.getItem("caro_placement_mode") || "square"; // 'square' or 'intersection'
     this.soundEnabled = localStorage.getItem("caro_sound") !== "false";
     this.boardTheme = localStorage.getItem("caro_theme") || "theme-wood";
 
@@ -566,6 +567,7 @@ class CaroApp {
   init() {
     this.applyTheme(this.boardTheme);
     this.applySymbolMode(this.symbolMode);
+    this.applyPlacementMode(this.placementMode, false);
     this.renderDifficultyButtons();
     this.updateStatsDisplay();
     this.bindEvents();
@@ -631,6 +633,14 @@ class CaroApp {
         this.applySymbolMode(newMode);
       });
     }
+
+    // Placement Mode Picker buttons on board bar
+    document.querySelectorAll(".placement-mode-picker .pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (this.placementMode === btn.dataset.placement) return;
+        this.applyPlacementMode(btn.dataset.placement, true, true);
+      });
+    });
 
     // Piece Style Picker buttons on board bar
     document.querySelectorAll(".piece-style-picker .pill-btn").forEach((btn) => {
@@ -847,6 +857,29 @@ class CaroApp {
     this.updateTurnDisplay();
   }
 
+  applyPlacementMode(mode, redraw = true, notify = false) {
+    this.placementMode = (mode === "intersection") ? "intersection" : "square";
+    localStorage.setItem("caro_placement_mode", this.placementMode);
+    document.body.classList.remove("placement-square", "placement-intersection");
+    document.body.classList.add(`placement-${this.placementMode}`);
+
+    document.querySelectorAll(".placement-mode-picker .pill-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.placement === this.placementMode);
+    });
+
+    if (redraw) {
+      this.drawSvgGrid();
+    }
+
+    if (notify) {
+      this.showToast(
+        this.placementMode === "intersection"
+          ? "Đã chuyển kiểu đặt quân: Điểm giao 2 đường thẳng"
+          : "Đã chuyển kiểu đặt quân: Giữa ô vuông"
+      );
+    }
+  }
+
   // ==========================================================================
   // DIFFICULTY SELECTOR
   // ==========================================================================
@@ -964,6 +997,12 @@ class CaroApp {
     // Select rule
     this.dom.selectRule.value = this.rule.toString();
 
+    // Select placement mode radio
+    document.querySelectorAll("input[name='placementMode']").forEach((radio) => {
+      radio.checked = (radio.value === this.placementMode);
+      radio.closest(".radio-pill").classList.toggle("active", radio.checked);
+    });
+
     // Select side radio
     document.querySelectorAll("input[name='playerColor']").forEach((radio) => {
       radio.checked = (parseInt(radio.value, 10) === this.playerColor);
@@ -978,6 +1017,11 @@ class CaroApp {
     if (sizeRadio) this.boardSize = parseInt(sizeRadio.value, 10);
 
     this.rule = parseInt(this.dom.selectRule.value, 10);
+
+    const placementRadio = document.querySelector("input[name='placementMode']:checked");
+    if (placementRadio) {
+      this.applyPlacementMode(placementRadio.value, false, false);
+    }
 
     const sideRadio = document.querySelector("input[name='playerColor']:checked");
     if (sideRadio) this.playerColor = parseInt(sideRadio.value, 10);
@@ -1150,48 +1194,99 @@ class CaroApp {
 
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
 
-    const cellSize = w / this.boardSize;
+    const cellW = w / this.boardSize;
+    const cellH = h / this.boardSize;
 
     const isDark = document.body.classList.contains("theme-dark");
     const isPaper = document.body.classList.contains("theme-paper");
     let lineColor = "rgba(68, 38, 12, 0.65)";
     let outerLineColor = "rgba(68, 38, 12, 0.85)";
+    let starColor = "rgba(68, 38, 12, 0.85)";
 
     if (isDark) {
       lineColor = "rgba(94, 123, 175, 0.35)";
       outerLineColor = "rgba(94, 123, 175, 0.7)";
+      starColor = "#38bdf8";
     } else if (isPaper) {
       lineColor = "rgba(43, 91, 169, 0.38)";
       outerLineColor = "rgba(43, 91, 169, 0.75)";
+      starColor = "#1e3a8a";
     }
 
-    // Grid lines: Kẻ theo ranh giới viền của các ô vuông (Cell borders)
-    // Để quân cờ X và O nằm trọn vẹn, vuông vắn ở CHÍNH GIỮA Ô VUÔNG (chuẩn cờ Caro Việt Nam / giấy kẻ ô ly)
-    for (let i = 0; i <= this.boardSize; i++) {
-      const pos = Math.round(i * cellSize);
-      const isOuter = (i === 0 || i === this.boardSize);
-      const stroke = isOuter ? outerLineColor : lineColor;
-      const strokeWidth = isOuter ? "2" : "1";
+    if (this.placementMode === "intersection") {
+      // Grid lines passing through cell centers (Intersections)
+      const startX = (0.5 * cellW).toFixed(2);
+      const endX = ((this.boardSize - 0.5) * cellW).toFixed(2);
+      const startY = (0.5 * cellH).toFixed(2);
+      const endY = ((this.boardSize - 0.5) * cellH).toFixed(2);
 
-      // Đường kẻ ngang (Horizontal border line)
-      const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      hLine.setAttribute("x1", "0");
-      hLine.setAttribute("y1", pos);
-      hLine.setAttribute("x2", w);
-      hLine.setAttribute("y2", pos);
-      hLine.setAttribute("stroke", stroke);
-      hLine.setAttribute("stroke-width", strokeWidth);
-      svg.appendChild(hLine);
+      for (let i = 0; i < this.boardSize; i++) {
+        const posX = ((i + 0.5) * cellW).toFixed(2);
+        const posY = ((i + 0.5) * cellH).toFixed(2);
+        const isOuter = (i === 0 || i === this.boardSize - 1);
+        const stroke = isOuter ? outerLineColor : lineColor;
+        const strokeWidth = isOuter ? "2" : "1";
 
-      // Đường kẻ dọc (Vertical border line)
-      const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      vLine.setAttribute("x1", pos);
-      vLine.setAttribute("y1", "0");
-      vLine.setAttribute("x2", pos);
-      vLine.setAttribute("y2", h);
-      vLine.setAttribute("stroke", stroke);
-      vLine.setAttribute("stroke-width", strokeWidth);
-      svg.appendChild(vLine);
+        const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        hLine.setAttribute("x1", startX);
+        hLine.setAttribute("y1", posY);
+        hLine.setAttribute("x2", endX);
+        hLine.setAttribute("y2", posY);
+        hLine.setAttribute("stroke", stroke);
+        hLine.setAttribute("stroke-width", strokeWidth);
+        svg.appendChild(hLine);
+
+        const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        vLine.setAttribute("x1", posX);
+        vLine.setAttribute("y1", startY);
+        vLine.setAttribute("x2", posX);
+        vLine.setAttribute("y2", endY);
+        vLine.setAttribute("stroke", stroke);
+        vLine.setAttribute("stroke-width", strokeWidth);
+        svg.appendChild(vLine);
+      }
+
+      // Draw Hoshi (star points) at key intersections
+      const starPoints = this.getStarPoints(this.boardSize);
+      const starRadius = Math.max(2.5, Math.min(4.5, cellW * 0.11)).toFixed(2);
+      starPoints.forEach(([sx, sy]) => {
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("cx", ((sx + 0.5) * cellW).toFixed(2));
+        dot.setAttribute("cy", ((sy + 0.5) * cellH).toFixed(2));
+        dot.setAttribute("r", starRadius);
+        dot.setAttribute("fill", starColor);
+        svg.appendChild(dot);
+      });
+    } else {
+      // Grid lines: Kẻ theo ranh giới viền của các ô vuông (Cell borders)
+      // Để quân cờ X và O nằm trọn vẹn, vuông vắn ở CHÍNH GIỮA Ô VUÔNG (chuẩn cờ Caro Việt Nam / giấy kẻ ô ly)
+      for (let i = 0; i <= this.boardSize; i++) {
+        const posX = Math.round(i * cellW);
+        const posY = Math.round(i * cellH);
+        const isOuter = (i === 0 || i === this.boardSize);
+        const stroke = isOuter ? outerLineColor : lineColor;
+        const strokeWidth = isOuter ? "2" : "1";
+
+        // Đường kẻ ngang (Horizontal border line)
+        const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        hLine.setAttribute("x1", "0");
+        hLine.setAttribute("y1", posY);
+        hLine.setAttribute("x2", w);
+        hLine.setAttribute("y2", posY);
+        hLine.setAttribute("stroke", stroke);
+        hLine.setAttribute("stroke-width", strokeWidth);
+        svg.appendChild(hLine);
+
+        // Đường kẻ dọc (Vertical border line)
+        const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        vLine.setAttribute("x1", posX);
+        vLine.setAttribute("y1", "0");
+        vLine.setAttribute("x2", posX);
+        vLine.setAttribute("y2", h);
+        vLine.setAttribute("stroke", stroke);
+        vLine.setAttribute("stroke-width", strokeWidth);
+        svg.appendChild(vLine);
+      }
     }
 
     // Re-draw winning line if game is over

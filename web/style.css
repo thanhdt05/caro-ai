@@ -1230,6 +1230,13 @@ body.theme-paper .board-surface {
   animation: fadeIn 0.15s ease;
 }
 
+body.placement-intersection .board-cell.empty:hover::before {
+  width: 74%;
+  height: 74%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.15);
+}
+
 /* Coordinates on border cells */
 .coord-label {
   position: absolute;
@@ -1238,6 +1245,12 @@ body.theme-paper .board-surface {
   font-weight: 700;
   color: rgba(0, 0, 0, 0.4);
   pointer-events: none;
+  z-index: 1;
+}
+
+body.placement-intersection .coord-label {
+  font-size: 9px;
+  line-height: 1;
 }
 
 body.theme-dark .coord-label {
@@ -1267,9 +1280,21 @@ body.theme-dark .coord-label {
 
 /* 1. X / O Mode (Traditional Caro - Extreme Contrast) */
 body.symbol-xo .stone {
-  background: transparent !important;
-  box-shadow: none !important;
-  border: none !important;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+body.placement-intersection.symbol-xo.theme-wood .stone {
+  background: radial-gradient(circle, rgba(214, 154, 88, 0.82) 32%, rgba(214, 154, 88, 0) 72%);
+}
+
+body.placement-intersection.symbol-xo.theme-dark .stone {
+  background: radial-gradient(circle, rgba(24, 32, 48, 0.85) 32%, rgba(24, 32, 48, 0) 72%);
+}
+
+body.placement-intersection.symbol-xo.theme-paper .stone {
+  background: radial-gradient(circle, rgba(244, 239, 231, 0.88) 32%, rgba(244, 239, 231, 0) 72%);
 }
 
 body.symbol-xo .stone .xo-symbol {

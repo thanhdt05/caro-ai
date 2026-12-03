@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/qrcode.min.js"></script>
 </head>
-<body class="theme-wood symbol-xo">
+<body class="theme-wood symbol-xo placement-square">
   <div id="app" class="app-container">
     
     <!-- Top Navigation Header -->
@@ -289,6 +289,11 @@
             </div>
           </div>
           <div class="board-top-controls">
+            <!-- Placement Mode Picker -->
+            <div class="board-pill-group placement-mode-picker" id="placementModePicker">
+              <button class="pill-btn active" data-placement="square" title="Đánh cờ vào chính giữa ô vuông (kiểu ô ly)">⬜ Giữa ô</button>
+              <button class="pill-btn" data-placement="intersection" title="Đánh cờ vào điểm giao giữa 2 đường thẳng (kiểu Gomoku)">┼ Giao điểm</button>
+            </div>
             <!-- Piece Style Picker -->
             <div class="board-pill-group piece-style-picker">
               <button class="pill-btn active" data-piece="xo" title="Quân X (Xanh) & O (Đỏ) - Rõ ràng trên điện thoại">✕/◯ X-O</button>
@@ -479,6 +484,21 @@
             <p class="setting-help" id="ruleHelpText">
               Luật Caro Việt Nam quen thuộc: Bên nào tạo được 5 quân liên tiếp mà KHÔNG bị đối phương chặn cả 2 đầu thì giành chiến thắng.
             </p>
+          </div>
+
+          <!-- Placement Mode -->
+          <div class="setting-group">
+            <label class="setting-label">Vị trí đặt quân cờ:</label>
+            <div class="radio-pill-group" id="placementSelector">
+              <label class="radio-pill active">
+                <input type="radio" name="placementMode" value="square" checked>
+                <span>⬜ Giữa ô vuông (Ô ly)</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="placementMode" value="intersection">
+                <span>┼ Điểm giao 2 đường thẳng</span>
+              </label>
+            </div>
           </div>
 
           <!-- Player Side -->
